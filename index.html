@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#a0a0a0">
+  <title>Clicks Radio • 3D Equalizer + Bass Boost 300%</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #000;
+      width: 100vw; height: 100vh; height: 100dvh;
+      overflow: hidden;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .walkman {
+      width: 100vw; height: 100vh; height: 100dvh;
+      background: linear-gradient(180deg, #d4d4d4 0%, #a0a0a0 100%);
+      border: 3px solid #666;
+      display: flex; flex-direction: column;
+      box-shadow: inset 0 2px 4px rgba(255,255,255,0.4);
+      position: relative; z-index: 2;
+    }
+    .cassette-area {
+      background: #3a3a3a; border-radius: 0 0 24px 24px;
+      padding: 20px 20px 16px; flex-shrink: 0;
+      box-shadow: inset 0 4px 8px rgba(0,0,0,0.6), 0 2px 4px rgba(255,255,255,0.2);
+      border-bottom: 1px solid #555; position: relative;
+    }
+    .tape-window {
+      width: 100%; aspect-ratio: 16/9; max-height: 45vh;
+      background: #0a0a14; border-radius: 20px;
+      position: relative; box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+      overflow: hidden;
+    }
+    #eqCanvas { width: 100%; height: 100%; display: block; }
+    .tape-reel {
+      width: 40px; height: 40px; background: #111; border-radius: 50%;
+      position: absolute; border: 3px solid #444;
+      box-shadow: 0 0 10px rgba(0,0,0,0.5); z-index: 2; pointer-events: none;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .tape-reel.left { bottom: 10px; left: 15px; }
+    .tape-reel.right { bottom: 10px; right: 15px; }
+    .tape-reel::after {
+      content: ''; width: 10px; height: 10px; background: #555;
+      border-radius: 50%; position: absolute;
+    }
+    .tape-reel.spin { animation: spin 2s linear infinite; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .brand {
+      text-align: center; font-weight: 900; font-size: 14px;
+      letter-spacing: 3px; color: #e0e0e0;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.5); margin-top: 8px;
+    }
+    .brand span { color: #ff6b6b; }
+    .bottom-section {
+      flex: 1; display: flex; flex-direction: column;
+      padding: 16px 20px; overflow: hidden;
+    }
+    .controls {
+      display: flex; justify-content: center; align-items: center;
+      gap: 20px; margin-bottom: 8px;
+    }
+    .btn {
+      width: 48px; height: 48px; border-radius: 50%; border: none;
+      background: linear-gradient(180deg, #f0f0f0 0%, #c0c0c0 100%);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.4), inset 0 1px 2px white;
+      font-size: 22px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: #333; transition: all 0.1s; border: 1px solid #999;
+    }
+    .btn:active {
+      box-shadow: 0 1px 2px rgba(0,0,0,0.4), inset 0 2px 4px rgba(0,0,0,0.3);
+      transform: translateY(2px); background: #d0d0d0;
+    }
+    .btn.play {
+      width: 64px; height: 64px; background: #ff6b6b; color: white;
+      font-size: 26px; border-color: #c0392b;
+    }
+    .now-playing-label {
+      background: #222; border-radius: 12px; padding: 8px 12px;
+      margin-bottom: 8px; color: #0f0; font-family: 'Courier New', monospace;
+      font-size: 13px; text-align: center; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+      box-shadow: inset 0 2px 6px black; letter-spacing: 1px;
+    }
+    .sound-toggles {
+      display: flex; justify-content: center; gap: 10px;
+      margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .toggle-btn {
+      background: #2a2a2a; border: 1px solid #555; color: #aaa;
+      font-size: 12px; font-weight: bold; padding: 6px 16px;
+      border-radius: 20px; cursor: pointer; letter-spacing: 1px;
+      transition: 0.2s;
+    }
+    .toggle-btn.active { background: #ff6b6b; border-color: #c0392b; color: white; }
+    .station-list {
+      flex: 1; overflow-y: auto; background: #2a2a2a;
+      border-radius: 16px; padding: 4px;
+      box-shadow: inset 0 0 10px rgba(0,0,0,0.6); margin-top: 4px;
+    }
+    .station-list::-webkit-scrollbar { width: 4px; }
+    .station-list::-webkit-scrollbar-thumb { background: #ff6b6b; border-radius: 4px; }
+    .station-item {
+      padding: 10px 12px; margin: 4px; background: #333;
+      border-radius: 10px; font-weight: bold; font-size: 14px;
+      cursor: pointer; display: flex; justify-content: space-between;
+      align-items: center; color: #ddd; transition: 0.2s; border: 1px solid transparent;
+    }
+    .station-item:active { background: #444; }
+    .station-item.active { background: #444; border-color: #ff6b6b; color: white; }
+    .station-item .name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .station-item .freq { font-size: 11px; color: #aaa; margin-left: 8px; }
+    .loading-text { color: #aaa; text-align: center; padding: 20px; }
+    .spinner {
+      width: 24px; height: 24px; border: 3px solid #555;
+      border-top-color: #ff6b6b; border-radius: 50%;
+      animation: spin 0.8s linear infinite; margin: 0 auto 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .toast {
+      position: fixed; bottom: 20px; left: 20px; right: 20px;
+      background: #222; color: #fff; padding: 12px 20px;
+      border-radius: 30px; text-align: center; font-weight: bold;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.5); z-index: 999;
+      opacity: 0; transform: translateY(20px);
+      transition: opacity 0.3s, transform 0.3s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    audio { display: none; }
+  </style>
+</head>
+<body>
+  <div class="walkman">
+    <div class="cassette-area">
+      <div class="tape-window">
+        <canvas id="eqCanvas"></canvas>
+        <div class="tape-reel left" id="reelLeft"></div>
+        <div class="tape-reel right" id="reelRight"></div>
+      </div>
+      <div class="brand">C<span>LICKS</span> RADIO</div>
+    </div>
+    <div class="bottom-section">
+      <div class="now-playing-label" id="nowPlayingLabel">▶ Pilih stasiun</div>
+      <div class="controls">
+        <button class="btn" id="prevBtn">⏮</button>
+        <button class="btn play" id="playPauseBtn">▶</button>
+        <button class="btn" id="nextBtn">⏭</button>
+      </div>
+      <div class="sound-toggles">
+        <button class="toggle-btn active" id="bassBtn">🔊 Bass Boost</button>
+        <button class="toggle-btn" id="volBtn">📢 100%</button>
+      </div>
+      <div class="station-list" id="stationList">
+        <div class="loading-text">
+          <div class="spinner"></div>
+          ⏳ Memuat stasiun...
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <audio id="audioPlayer" preload="none" crossorigin="anonymous"></audio>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.157.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.157.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    const XOR_KEY = '25041995';
+    const RAW_URL = 'https://raw.githubusercontent.com/rickyrahmatandrian-click/radio-db/main/database.json';
+
+    let stations = [];
+    let currentIndex = -1;
+    let isPlaying = false;
+    
+    const audio = document.getElementById('audioPlayer');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const nowPlayingLabel = document.getElementById('nowPlayingLabel');
+    const stationListDiv = document.getElementById('stationList');
+    const reelLeft = document.getElementById('reelLeft');
+    const reelRight = document.getElementById('reelRight');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const bassBtn = document.getElementById('bassBtn');
+    const volBtn = document.getElementById('volBtn');
+    const toast = document.getElementById('toast');
+
+    let audioCtx = null;
+    let analyser = null;
+    let dataArray = null;
+    let bassFilter = null;
+    let compressor = null;
+    let gainNode = null;
+    let bassEnabled = true;
+    let currentVolumePercent = 100;
+
+    // Toast helper
+    let toastTimer = null;
+    function showToast(msg) {
+      if (toastTimer) clearTimeout(toastTimer);
+      toast.textContent = msg;
+      toast.classList.add('show');
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    // 3D Setup
+    const eqCanvas = document.getElementById('eqCanvas');
+    const eqRenderer = new THREE.WebGLRenderer({ canvas: eqCanvas, alpha: false, antialias: true });
+    eqRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const eqScene = new THREE.Scene();
+    eqScene.background = new THREE.Color(0x0a0a14);
+    const eqCamera = new THREE.PerspectiveCamera(45, 2, 0.1, 100);
+    eqCamera.position.set(0, 0.5, 10);
+    eqCamera.lookAt(0, 0, 0);
+    eqScene.add(new THREE.AmbientLight(0x606080));
+    const frontLight = new THREE.DirectionalLight(0xff6b6b, 1.5);
+    frontLight.position.set(0, 1.5, 2);
+    eqScene.add(frontLight);
+    const sideLight = new THREE.DirectionalLight(0x4466ff, 0.8);
+    sideLight.position.set(-1, -0.5, -1);
+    eqScene.add(sideLight);
+
+    const barCount = 32;
+    const bars = [];
+    const barWidth = 0.22;
+    const spacing = 0.38;
+    const totalWidth = (barCount - 1) * spacing;
+    const startX = -totalWidth / 2;
+
+    for (let i = 0; i < barCount; i++) {
+      const geometry = new THREE.BoxGeometry(barWidth, 0.5, barWidth);
+      const material = new THREE.MeshStandardMaterial({
+        color: new THREE.Color().setHSL(i / barCount, 1, 0.5),
+        metalness: 0.3,
+        roughness: 0.4,
+        emissive: new THREE.Color().setHSL(i / barCount, 1, 0.2)
+      });
+      const bar = new THREE.Mesh(geometry, material);
+      bar.position.x = startX + i * spacing;
+      bar.position.y = 0;
+      eqScene.add(bar);
+      bars.push(bar);
+    }
+
+    const floorGeo = new THREE.PlaneGeometry(totalWidth + 2, 3);
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x1a1a2e, metalness: 0.8, roughness: 0.2 });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.position.y = -1.5;
+    floor.position.z = -0.5;
+    floor.rotation.x = -Math.PI / 2;
+    eqScene.add(floor);
+
+    function resizeEqCanvas() {
+      const container = eqCanvas.parentElement;
+      if (!container) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w === 0 || h === 0) return;
+      eqRenderer.setSize(w, h, false);
+      eqCamera.aspect = w / h;
+      eqCamera.updateProjectionMatrix();
+    }
+
+    // ResizeObserver biar akurat
+    const resizeObserver = new ResizeObserver(() => resizeEqCanvas());
+    resizeObserver.observe(eqCanvas.parentElement);
+    window.addEventListener('resize', resizeEqCanvas);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (analyser && dataArray) {
+        analyser.getByteFrequencyData(dataArray);
+        for (let i = 0; i < bars.length; i++) {
+          const value = dataArray[i] || 0;
+          const scale = (value / 255) * 5 + 0.2;
+          bars[i].scale.y = scale;
+          bars[i].position.y = scale / 2 - 0.25;
+          bars[i].material.color.setHSL(i / bars.length, 1, 0.5);
+          bars[i].material.emissive.setHSL(i / bars.length, 1, 0.2 * (value / 255));
+        }
+      } else {
+        const time = Date.now() * 0.001;
+        for (let i = 0; i < bars.length; i++) {
+          const idleScale = 0.3 + Math.sin(time * 5 + i) * 0.1;
+          bars[i].scale.y = idleScale;
+          bars[i].position.y = idleScale / 2 - 0.25;
+        }
+      }
+      eqRenderer.render(eqScene, eqCamera);
+    }
+
+    // Decrypt
+    function xorDecrypt(base64, key) {
+      const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+      const keyBytes = new TextEncoder().encode(key);
+      const dec = [];
+      for (let i = 0; i < bytes.length; i++) dec.push(bytes[i] ^ keyBytes[i % keyBytes.length]);
+      return new TextDecoder().decode(new Uint8Array(dec));
+    }
+
+    // Audio Context
+    async function initAudioContext() {
+      if (audioCtx) {
+        if (audioCtx.state === 'suspended') await audioCtx.resume();
+        return;
+      }
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 64;
+      analyser.smoothingTimeConstant = 0.7;
+      dataArray = new Uint8Array(analyser.frequencyBinCount);
+      
+      const source = audioCtx.createMediaElementSource(audio);
+      
+      bassFilter = audioCtx.createBiquadFilter();
+      bassFilter.type = 'lowshelf';
+      bassFilter.frequency.value = 200;
+      bassFilter.gain.value = bassEnabled ? 12 : 0;
+
+      compressor = audioCtx.createDynamicsCompressor();
+      compressor.threshold.value = -24;
+      compressor.knee.value = 30;
+      compressor.ratio.value = 12;
+      compressor.attack.value = 0.003;
+      compressor.release.value = 0.25;
+
+      gainNode = audioCtx.createGain();
+      gainNode.gain.value = currentVolumePercent / 100;
+      
+      source.connect(bassFilter);
+      bassFilter.connect(compressor);
+      compressor.connect(gainNode);
+      gainNode.connect(analyser);
+      analyser.connect(audioCtx.destination);
+    }
+
+    function toggleBass() {
+      bassEnabled = !bassEnabled;
+      if (bassFilter) bassFilter.gain.value = bassEnabled ? 12 : 0;
+      updateSoundButtons();
+    }
+
+    function cycleVolume() {
+      const steps = [100, 200, 300];
+      const idx = steps.indexOf(currentVolumePercent);
+      currentVolumePercent = steps[(idx + 1) % steps.length];
+      if (gainNode) gainNode.gain.value = currentVolumePercent / 100;
+      updateSoundButtons();
+      showToast(`Volume diatur ke ${currentVolumePercent}%`);
+    }
+
+    function updateSoundButtons() {
+      bassBtn.textContent = bassEnabled ? '🔊 Bass Boost' : '🔈 Bass Off';
+      bassBtn.classList.toggle('active', bassEnabled);
+      volBtn.textContent = `📢 ${currentVolumePercent}%`;
+      volBtn.classList.toggle('active', currentVolumePercent !== 100);
+    }
+
+    bassBtn.addEventListener('click', toggleBass);
+    volBtn.addEventListener('click', cycleVolume);
+
+    async function loadStations() {
+      stationListDiv.innerHTML = '<div class="loading-text"><div class="spinner"></div>⏳ Memuat stasiun...</div>';
+      try {
+        const res = await fetch(RAW_URL);
+        if (!res.ok) throw new Error('Gagal memuat data');
+        const json = await res.json();
+        if (!json.encrypted) throw new Error('Format data salah');
+        stations = json.data.map(item => ({
+          nama: xorDecrypt(item.NAMAE, XOR_KEY),
+          link: xorDecrypt(item.LINK, XOR_KEY)
+        }));
+        renderStationList();
+      } catch (e) {
+        stationListDiv.innerHTML = `<div class="loading-text">❌ Gagal: ${e.message}</div>`;
+        showToast('Gagal memuat daftar stasiun');
+      }
+    }
+
+    function renderStationList() {
+      if (stations.length === 0) {
+        stationListDiv.innerHTML = '<div class="loading-text">📭 Belum ada stasiun</div>';
+        return;
+      }
+      stationListDiv.innerHTML = stations.map((s, i) => `
+        <div class="station-item ${i === currentIndex ? 'active' : ''}" data-index="${i}">
+          <span class="name">${escapeHtml(s.nama)}</span>
+          <span class="freq">${i === currentIndex ? '🔊' : '📻'}</span>
+        </div>
+      `).join('');
+    }
+
+    // Event delegation untuk station list
+    stationListDiv.addEventListener('click', (e) => {
+      const item = e.target.closest('.station-item');
+      if (!item) return;
+      const index = parseInt(item.dataset.index, 10);
+      if (isNaN(index) || index < 0 || index >= stations.length) return;
+      if (currentIndex === index && isPlaying) {
+        stopRadio();
+        return;
+      }
+      stopAudio();
+      playStation(index);
+    });
+
+    async function playStation(index) {
+      if (!stations[index]) return;
+      try {
+        await initAudioContext();
+      } catch (err) {
+        showToast('Audio context gagal diinisialisasi');
+        return;
+      }
+      audio.src = stations[index].link;
+      audio.load();
+      const playPromise = audio.play();
+      if (playPromise !== undefined) {
+        playPromise.then(() => {
+          setPlayingState(index);
+        }).catch(err => {
+          console.error(err);
+          showToast('Gagal memutar: ' + err.message);
+          stopRadio();
+        });
+      }
+    }
+
+    function stopRadio() {
+      stopAudio();
+      currentIndex = -1;
+      isPlaying = false;
+      updateUI();
+    }
+
+    function stopAudio() {
+      audio.pause();
+      audio.currentTime = 0;
+      audio.removeAttribute('src');
+    }
+
+    function setPlayingState(index) {
+      currentIndex = index;
+      isPlaying = true;
+      updateUI();
+    }
+
+    function updateUI() {
+      playPauseBtn.textContent = isPlaying ? '⏹' : '▶';
+      if (isPlaying && stations[currentIndex]) {
+        nowPlayingLabel.textContent = '▶ ' + stations[currentIndex].nama;
+      } else {
+        nowPlayingLabel.textContent = '■ Pilih stasiun';
+      }
+      if (isPlaying) {
+        reelLeft.classList.add('spin');
+        reelRight.classList.add('spin');
+      } else {
+        reelLeft.classList.remove('spin');
+        reelRight.classList.remove('spin');
+      }
+      renderStationList();
+    }
+
+    playPauseBtn.addEventListener('click', () => {
+      if (isPlaying) {
+        stopRadio();
+      } else {
+        if (currentIndex === -1 && stations.length > 0) {
+          playStation(0);
+        } else if (currentIndex >= 0) {
+          playStation(currentIndex);
+        }
+      }
+    });
+
+    prevBtn.addEventListener('click', () => {
+      if (stations.length === 0) return;
+      let newIndex = currentIndex - 1;
+      if (newIndex < 0) newIndex = stations.length - 1;
+      stopAudio();
+      playStation(newIndex);
+    });
+
+    nextBtn.addEventListener('click', () => {
+      if (stations.length === 0) return;
+      let newIndex = currentIndex + 1;
+      if (newIndex >= stations.length) newIndex = 0;
+      stopAudio();
+      playStation(newIndex);
+    });
+
+    audio.addEventListener('error', () => {
+      showToast('Stream tidak dapat diputar');
+      stopRadio();
+    });
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // Mulai semuanya
+    resizeEqCanvas();
+    animate();
+    loadStations();
+  </script>
+</body>
+</html>
